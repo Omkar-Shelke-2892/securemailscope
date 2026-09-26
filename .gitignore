@@ -1,8 +1,52 @@
-node_modules/
+# --- Python (backend) ---
 __pycache__/
-*.pyc
-.env
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
 .venv/
+venv/
+.env
+.env.local
+
+# --- Node / Frontend ---
+node_modules/
 dist/
+dist-ssr/
+*.local
+.vite/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# --- Build outputs ---
 build/
+
+# --- Generated reports (don't commit analysis output) ---
+apps/backend/app/reports/output/
+*.pdf
+*.report.html
+
+# --- Sample data (keep committed fixtures, ignore new/large captures) ---
 sample-data/*.pcap
+!sample-data/.gitkeep
+
+# --- Editor / IDE ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# --- OS files ---
+.DS_Store
+Thumbs.db

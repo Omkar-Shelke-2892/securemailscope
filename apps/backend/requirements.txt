@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+python-multipart
+cryptography
+scikit-learn
+pandas
+weasyprint
+jinja2
