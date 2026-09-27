@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import analysis
+from app.reports import reports
 
 app = FastAPI(title="SecureMailScope API")
 
@@ -13,7 +14,7 @@ app.add_middleware(
 )
 
 app.include_router(analysis.router, prefix="/api")
-
+app.include_router(reports.router, prefix="/api")
 
 @app.get("/health")
 async def health():

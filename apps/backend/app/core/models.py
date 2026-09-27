@@ -1,9 +1,10 @@
-from pydantic import BaseModel
 from typing import List, Optional
+
+from pydantic import BaseModel
 
 
 class Summary(BaseModel):
-    security_score: int
+    security_score: Optional[int] = None
     sessions: int
     smtp: int
     imap: int
@@ -38,13 +39,21 @@ class TlsDetail(BaseModel):
 
 
 class CertificateDetail(BaseModel):
-    subject: str
-    issuer: str
-    valid_from: str
-    valid_to: str
-    key_algorithm: str
-    key_size: int
-    signature_algorithm: str
+    # All fields except parse_error are Optional: a certificate that failed
+    # to parse (truncated/fragmented Certificate message) is still attached
+    # to the session so it shows up in the "invalid" bucket instead of
+    # silently vanishing - see certificates.py's parse_certificate_der().
+    subject: Optional[str] = None
+    issuer: Optional[str] = None
+    valid_from: Optional[str] = None
+    valid_to: Optional[str] = None
+    key_algorithm: Optional[str] = None
+    key_size: Optional[int] = None
+    signature_algorithm: Optional[str] = None
+    is_expired: Optional[bool] = None
+    days_until_expiry: Optional[int] = None
+    is_self_signed: Optional[bool] = None
+    parse_error: Optional[str] = None
 
 
 class Session(BaseModel):
@@ -87,3 +96,4 @@ class AnalysisResult(BaseModel):
     sessions: List[Session]
     findings: List[Finding]
     anomalies: List[Anomaly]
+    anomaly_method: str = "none"

@@ -48,7 +48,11 @@ def parse_certificate_der(hex_str: str) -> Optional[Dict[str, Any]]:
         cert = x509.load_der_x509_certificate(der_bytes)
     except Exception as e:
         # Malformed or truncated cert bytes - don't crash the whole
-        # analysis over one bad certificate, just flag it.
+        # analysis over one bad certificate, just flag it. This dict is
+        # intentionally attached to the session (see
+        # extract_certificates_by_stream below) rather than discarded, so
+        # it surfaces in the "invalid" certificate bucket instead of being
+        # indistinguishable from "no certificate at all".
         return {"parse_error": str(e)}
 
     pubkey = cert.public_key()
@@ -77,14 +81,16 @@ def parse_certificate_der(hex_str: str) -> Optional[Dict[str, Any]]:
         "key_size": key_size,
         "signature_algorithm": cert.signature_algorithm_oid._name,
         "is_expired": not_after < now,
-        "days_until_expiry": (not_after - now).days,
+        "days_until_expiry": (not_after.date() - now.date()).days,
         "is_self_signed": subject == issuer,
     }
 
 
 def extract_certificates_by_stream(pcap_path: str) -> Dict[int, Dict[str, Any]]:
     """Returns {tcp.stream: parsed_leaf_certificate} for every stream that
-    carried a Certificate handshake message."""
+    carried a Certificate handshake message - including ones that failed
+    to parse (parse_error dict), since a truncated cert is still evidence
+    worth surfacing, not something to hide."""
     rows = run_certificate_field_extraction(pcap_path)
     certs_by_stream: Dict[int, Dict[str, Any]] = {}
 
@@ -95,7 +101,7 @@ def extract_certificates_by_stream(pcap_path: str) -> Dict[int, Dict[str, Any]]:
             continue
         leaf_hex = raw_field.split("|")[0]  # first cert in the chain = leaf
         parsed = parse_certificate_der(leaf_hex)
-        if parsed and "parse_error" not in parsed:
+        if parsed:
             certs_by_stream[int(stream)] = parsed
 
     return certs_by_stream
@@ -103,7 +109,7 @@ def extract_certificates_by_stream(pcap_path: str) -> Dict[int, Dict[str, Any]]:
 
 def attach_certificates_to_sessions(sessions: list[dict], pcap_path: str) -> list[dict]:
     """Mutates sessions in place, filling in session['certificate'] where
-    that stream carried a parseable certificate."""
+    that stream carried a certificate - parsed successfully or not."""
     certs_by_stream = extract_certificates_by_stream(pcap_path)
     for session in sessions:
         cert = certs_by_stream.get(session["session_id"])

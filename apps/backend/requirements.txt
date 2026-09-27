@@ -6,3 +6,4 @@ scikit-learn
 pandas
 weasyprint
 jinja2
+numpy
