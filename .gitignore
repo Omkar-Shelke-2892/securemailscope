@@ -50,3 +50,6 @@ sample-data/*.pcap
 # --- OS files ---
 .DS_Store
 Thumbs.db
+# --- Runtime uploads ---
+
+apps/backend/uploads/
