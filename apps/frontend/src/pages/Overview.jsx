@@ -38,7 +38,8 @@ function Overview({ analysis }) {
     )
   }
 
-  const { summary, tls, certificates, risk, findings } = analysis
+  const summary = analysis.summary ?? {}
+  const { tls, certificates, risk, findings = [], anomalies = [] } = analysis
 
   const totalRisks =
     risk.critical + risk.high + risk.medium + risk.low
@@ -46,9 +47,9 @@ function Overview({ analysis }) {
   const elevatedRisks = risk.critical + risk.high
 
   const protocolData = [
-    { name: 'SMTP', value: summary.smtp },
-    { name: 'IMAP', value: summary.imap },
-    { name: 'POP3', value: summary.pop3 },
+    { name: 'SMTP', value: summary.smtp ?? 0 },
+    { name: 'IMAP', value: summary.imap ?? 0 },
+    { name: 'POP3', value: summary.pop3 ?? 0 },
   ]
 
   const tlsData = [
@@ -81,15 +82,19 @@ function Overview({ analysis }) {
             </span>
           </div>
 
-          <span className="mock-badge">DEMO DATA</span>
+          <span>{anomalies.length} anomalies returned</span>
         </div>
+      )}
+
+      {!analysis.summary && (
+        <p className="partial-data-notice" role="status">Summary data was not returned. The security score and protocol totals are unavailable.</p>
       )}
 
       <section className="metric-grid">
         <MetricCard
           label="Captured Sessions"
-          value={summary.sessions}
-          helper={`${summary.smtp} SMTP · ${summary.imap} IMAP · ${summary.pop3} POP3`}
+          value={summary.sessions ?? '—'}
+          helper={`${summary.smtp ?? '—'} SMTP · ${summary.imap ?? '—'} IMAP · ${summary.pop3 ?? '—'} POP3`}
           icon={Network}
         />
 
@@ -110,8 +115,8 @@ function Overview({ analysis }) {
         />
 
         <MetricCard
-          label="Risk Observations"
-          value={totalRisks}
+          label="Elevated Risk Sessions"
+          value={elevatedRisks}
           helper={`${risk.critical} critical · ${risk.high} high`}
           icon={ShieldAlert}
           tone={elevatedRisks > 0 ? 'danger' : 'success'}

@@ -39,7 +39,7 @@ function Topbar({
       <div className="topbar-actions">
         <div className="api-state">
           <Wifi size={14} />
-          <span>API Connected</span>
+          <span>{analysis ? 'Analysis loaded' : 'No analysis loaded'}</span>
         </div>
 
         {analysis && (

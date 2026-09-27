@@ -126,7 +126,13 @@ function App() {
           }
         />
 
-        <main className="workspace-content">
+        <main className="workspace-content" key={analysis?.analysis_id ?? 'empty'}>
+          {analysis?.warnings?.length > 0 && (
+            <section className="analysis-warnings" role="status" aria-label="Analysis warnings">
+              <strong><ShieldAlert size={16} aria-hidden="true" /> Analysis warnings</strong>
+              <ul>{analysis.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>
+            </section>
+          )}
           {activePage === 'overview' && (
             <Overview analysis={analysis} />
           )}
@@ -335,8 +341,7 @@ function UploadDialog({
         )}
 
         <p className="demo-disclaimer">
-          Development build: analysis results currently include mock
-          engine data.
+          Analysis uses the uploaded capture. Missing evidence is not a security assessment.
         </p>
       </section>
     </div>

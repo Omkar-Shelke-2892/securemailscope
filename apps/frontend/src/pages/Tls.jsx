@@ -49,7 +49,10 @@ function Tls({ analysis }) {
   const legacyPercentage =
     totalTls > 0 ? (legacyTls / totalTls) * 100 : 0
 
-  const forwardSecrecyCount = tlsSessions.filter(
+  const assessedForwardSecrecy = tlsSessions.filter(
+    (session) => typeof session.tls.forward_secrecy === 'boolean',
+  )
+  const forwardSecrecyCount = assessedForwardSecrecy.filter(
     (session) => session.tls?.forward_secrecy,
   ).length
 
@@ -99,8 +102,8 @@ function Tls({ analysis }) {
 
         <TlsMetric
           label="Forward Secrecy"
-          value={`${forwardSecrecyCount}/${tlsSessions.length}`}
-          helper="Within detailed TLS evidence"
+          value={assessedForwardSecrecy.length ? `${forwardSecrecyCount}/${assessedForwardSecrecy.length}` : 'Not assessed'}
+          helper="Within TLS records reporting this field"
           icon={KeyRound}
         />
       </section>
@@ -208,7 +211,7 @@ function Tls({ analysis }) {
           ) : (
             <div className="tls-clean">
               <CheckCircle2 size={16} />
-              <span>No legacy TLS reported.</span>
+              <span>{tlsSessions.length ? 'No legacy TLS reported.' : 'No TLS evidence observed.'}</span>
             </div>
           )}
         </article>
@@ -272,7 +275,9 @@ function Tls({ analysis }) {
                   <td>{session.tls.key_exchange}</td>
 
                   <td>
-                    {session.tls.forward_secrecy ? (
+                    {typeof session.tls.forward_secrecy !== 'boolean' ? (
+                      <span className="not-available">Not available</span>
+                    ) : session.tls.forward_secrecy ? (
                       <span className="fs-state enabled">
                         <CheckCircle2 size={13} />
                         Yes
@@ -368,8 +373,7 @@ function Tls({ analysis }) {
           ) : (
             <div className="clean-state">
               <CheckCircle2 size={18} />
-              No weak configuration identified in detailed TLS
-              evidence.
+              {tlsSessions.length ? 'No matches for TLS 1.0, TLS 1.1 or RC4 in detailed evidence.' : 'No TLS evidence available for assessment.'}
             </div>
           )}
         </div>
@@ -434,10 +438,10 @@ function TlsVersionBadge({ version }) {
   return (
     <span
       className={`tls-version-badge ${
-        legacy ? 'legacy' : 'modern'
+        legacy ? 'legacy' : ['TLS 1.2', 'TLS 1.3'].includes(version) ? 'modern' : ''
       }`}
     >
-      {version}
+      {version || 'Not available'}
     </span>
   )
 }

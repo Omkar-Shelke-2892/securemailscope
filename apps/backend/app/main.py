@@ -11,6 +11,7 @@ app.add_middleware(
     allow_origins=["*"],  # fine for a hackathon prototype; tighten if you have time
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition"],
 )
 
 app.include_router(analysis.router, prefix="/api")

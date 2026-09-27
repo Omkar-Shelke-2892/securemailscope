@@ -54,8 +54,8 @@ function Sidebar({ activePage, onNavigate }) {
         <div className="prototype-notice">
           <TriangleAlert size={17} />
           <div>
-            <strong>Demo analysis</strong>
-            <span>Mock engine active</span>
+            <strong>Capture analysis</strong>
+            <span>Evidence from uploaded PCAP</span>
           </div>
         </div>
 
@@ -63,7 +63,7 @@ function Sidebar({ activePage, onNavigate }) {
           <span className="status-dot" />
           <div>
             <strong>Analysis engine</strong>
-            <span>API connected</span>
+            <span>Results held in server memory</span>
           </div>
         </div>
       </div>

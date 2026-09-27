@@ -22,6 +22,8 @@ function Anomalies({ analysis }) {
   const sessions = analysis.sessions ?? EMPTY_SESSIONS
   const findings = analysis.findings ?? EMPTY_FINDINGS
 
+  const available = Boolean(analysis.anomaly_method && analysis.anomaly_method !== 'none')
+
   const scores = anomalies
     .map((anomaly) => Number(anomaly.score))
     .filter(Number.isFinite)
@@ -52,7 +54,7 @@ function Anomalies({ analysis }) {
           value={anomalies.length}
           helper="Returned by analysis engine"
           icon={Radar}
-          tone={anomalies.length > 0 ? 'warning' : 'success'}
+          tone={!available ? 'default' : anomalies.length > 0 ? 'warning' : 'success'}
         />
 
         <AnomalyMetric
@@ -154,7 +156,7 @@ function Anomalies({ analysis }) {
               })}
             </div>
           ) : (
-            <CleanAnomalyState />
+            <CleanAnomalyState available={available} />
           )}
         </article>
 
@@ -171,7 +173,7 @@ function Anomalies({ analysis }) {
           <div className="anomaly-context-message">
             <div
               className={`anomaly-context-icon ${
-                anomalies.length > 0 ? 'warning' : 'healthy'
+                !available ? '' : anomalies.length > 0 ? 'warning' : 'healthy'
               }`}
             >
               {anomalies.length > 0 ? (
@@ -183,13 +185,13 @@ function Anomalies({ analysis }) {
 
             <div>
               <strong>
-                {anomalies.length > 0
+                {!available ? 'Anomaly analysis unavailable' : anomalies.length > 0
                   ? 'Anomalous behavior reported'
                   : 'No anomalies reported'}
               </strong>
 
               <p>
-                {anomalies.length > 0
+                {!available ? 'No detection method was reported by the backend.' : anomalies.length > 0
                   ? `${anomalies.length} anomaly observation${
                       anomalies.length === 1 ? '' : 's'
                     } ${
@@ -201,6 +203,7 @@ function Anomalies({ analysis }) {
           </div>
 
           <div className="anomaly-context-stats">
+            <ContextStat label="Detection method" value={analysis.anomaly_method ?? 'Not available'} />
             <ContextStat
               label="Returned anomalies"
               value={anomalies.length}
@@ -279,7 +282,7 @@ function Anomalies({ analysis }) {
             })}
           </div>
         ) : (
-          <CleanAnomalyState />
+          <CleanAnomalyState available={available} />
         )}
       </section>
     </div>
@@ -394,7 +397,7 @@ function AnomalyInvestigation({
               <CorrelationRow
                 label="Forward secrecy"
                 value={
-                  session.tls.forward_secrecy
+                  typeof session.tls.forward_secrecy !== 'boolean' ? 'Not available' : session.tls.forward_secrecy
                     ? 'Supported'
                     : 'Not supported'
                 }
@@ -547,15 +550,15 @@ function EvidenceUnavailable({ children }) {
   )
 }
 
-function CleanAnomalyState() {
+function CleanAnomalyState({ available }) {
   return (
     <div className="anomaly-clean-state">
       <CheckCircle2 size={22} />
 
       <div>
-        <strong>No anomaly observations</strong>
+        <strong>{available ? 'No anomalies returned' : 'Anomaly analysis unavailable'}</strong>
         <span>
-          The current analysis response contains no anomalies.
+          {available ? 'The current analysis response contains no anomalies.' : 'The backend did not report an anomaly detection method.'}
         </span>
       </div>
     </div>

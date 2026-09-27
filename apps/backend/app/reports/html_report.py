@@ -37,7 +37,7 @@ def _session_view(session) -> dict:
         "dst": f"{session.dst_ip}:{session.dst_port}",
         "starttls": "Yes" if session.starttls else "No",
         "tls_version": session.tls.version if session.tls else "—",
-        "cert_status": _cert_status(cert.valid_to) if cert else "—",
+        "cert_status": ("Could not parse" if cert.parse_error else _cert_status(cert.valid_to)) if cert else "Not observed",
         "risk_level": session.risk_level,
         "anomaly_score": f"{session.anomaly_score:.2f}",
     }
@@ -98,7 +98,7 @@ _TEMPLATE = Template("""
   {% endif %}
 
   <div class="grid">
-    <div class="card"><div class="label">Security Score</div><div class="value score">{{ result.summary.security_score }}/100</div></div>
+    <div class="card"><div class="label">Security Score</div><div class="value score">{% if result.summary.security_score is not none %}{{ result.summary.security_score }}/100{% else %}Not assessed{% endif %}</div></div>
     <div class="card"><div class="label">Sessions</div><div class="value">{{ result.summary.sessions }}</div></div>
     <div class="card"><div class="label">Critical</div><div class="value" style="color:var(--critical)">{{ result.risk.critical }}</div></div>
     <div class="card"><div class="label">High</div><div class="value" style="color:var(--high)">{{ result.risk.high }}</div></div>
@@ -184,7 +184,7 @@ _TEMPLATE = Template("""
 
 </body>
 </html>
-""")
+""", autoescape=True)
 
 
 def generate_html_report(result: AnalysisResult) -> str:

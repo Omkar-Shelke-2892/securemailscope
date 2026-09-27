@@ -250,9 +250,9 @@ function FindingsContent({
           {filteredFindings.length === 0 && (
             <div className="finding-empty">
               <CheckCircle2 size={22} />
-              <strong>No matching findings</strong>
+              <strong>{findings.length ? 'No matching findings' : 'No findings returned'}</strong>
               <span>
-                Adjust your search or severity filter.
+                {findings.length ? 'Adjust your search or severity filter.' : 'The engine returned no findings for this capture.'}
               </span>
             </div>
           )}
@@ -290,7 +290,7 @@ function FindingsContent({
         ) : (
           <div className="finding-empty compact">
             <CheckCircle2 size={20} />
-            <strong>No remediation actions required</strong>
+            <strong>No remediation actions returned</strong>
           </div>
         )}
       </section>
@@ -440,7 +440,7 @@ function InvestigationDrawer({
                 <EvidenceRow
                   label="Forward secrecy"
                   value={
-                    session.tls.forward_secrecy
+                    typeof session.tls.forward_secrecy !== 'boolean' ? 'Not available' : session.tls.forward_secrecy
                       ? 'Supported'
                       : 'Not supported'
                   }
@@ -453,6 +453,7 @@ function InvestigationDrawer({
 
           {session?.certificate && (
             <DrawerSection title="Certificate evidence">
+              {session.certificate.parse_error && <EvidenceUnavailable text="Certificate observed but could not be fully parsed." />}
               <EvidenceRow
                 label="Subject"
                 value={session.certificate.subject}

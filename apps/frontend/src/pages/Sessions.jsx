@@ -51,26 +51,26 @@ function Sessions({ analysis }) {
       <section className="session-summary-grid">
         <SummaryCard
           label="Total Sessions"
-          value={analysis.summary.sessions}
-          helper="Detected email sessions"
+          value={analysis.summary?.sessions ?? '—'}
+          helper="Detected capture sessions"
           icon={Network}
         />
 
         <SummaryCard
           label="SMTP"
-          value={analysis.summary.smtp}
+          value={analysis.summary?.smtp ?? '—'}
           helper="Mail transfer sessions"
         />
 
         <SummaryCard
           label="IMAP"
-          value={analysis.summary.imap}
+          value={analysis.summary?.imap ?? '—'}
           helper="Mailbox access sessions"
         />
 
         <SummaryCard
           label="POP3"
-          value={analysis.summary.pop3}
+          value={analysis.summary?.pop3 ?? '—'}
           helper="Mail retrieval sessions"
         />
       </section>
@@ -109,9 +109,9 @@ function Sessions({ analysis }) {
             aria-label="Filter by protocol"
           >
             <option value="ALL">All protocols</option>
-            <option value="SMTP">SMTP</option>
-            <option value="IMAP">IMAP</option>
-            <option value="POP3">POP3</option>
+            {[...new Set(sessions.map((session) => session.protocol))].sort().map((value) => (
+              <option key={value} value={value}>{value}</option>
+            ))}
           </select>
 
           <select
@@ -197,7 +197,7 @@ function Sessions({ analysis }) {
                         <span>{session.tls.version}</span>
                       </div>
                     ) : (
-                      <span className="not-available">Plaintext</span>
+                      <span className="not-available">Not observed</span>
                     )}
                   </td>
 
@@ -210,10 +210,9 @@ function Sessions({ analysis }) {
                   </td>
 
                   <td>
-                    <ChevronRight
-                      className="row-chevron"
-                      size={16}
-                    />
+                    <button type="button" className="secondary-button" aria-label={`Inspect session ${session.session_id}`} onClick={() => setSelectedSession(session)}>
+                      <ChevronRight className="row-chevron" size={16} />
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -223,9 +222,9 @@ function Sessions({ analysis }) {
                   <td colSpan="9">
                     <div className="table-empty-state">
                       <Search size={20} />
-                      <strong>No matching sessions</strong>
+                      <strong>{sessions.length ? 'No matching sessions' : 'No sessions returned'}</strong>
                       <span>
-                        Adjust your search or filter selection.
+                        {sessions.length ? 'Adjust your search or filter selection.' : 'No relevant sessions were observed in this capture.'}
                       </span>
                     </div>
                   </td>
@@ -235,14 +234,14 @@ function Sessions({ analysis }) {
           </table>
         </div>
 
-        {sessions.length < analysis.summary.sessions && (
+        {sessions.length < analysis.summary?.sessions && (
           <div className="partial-data-notice">
             <ShieldAlert size={14} />
 
             <span>
               The current API response contains {sessions.length} detailed
               session records while the analysis summary reports{' '}
-              {analysis.summary.sessions} total sessions.
+              {analysis.summary?.sessions} total sessions.
             </span>
           </div>
         )}
@@ -295,7 +294,8 @@ function RiskBadge({ level }) {
 }
 
 function AnomalyScore({ score }) {
-  const percentage = Math.round((score ?? 0) * 100)
+  if (!Number.isFinite(score)) return <span className="not-available">Not available</span>
+  const percentage = Math.round(score * 100)
 
   return (
     <div className="anomaly-score">
@@ -311,7 +311,7 @@ function AnomalyScore({ score }) {
   )
 }
 
-function SessionDrawer({ session, findings, onClose }) {
+function SessionDrawer({ session, findings = [], onClose }) {
   const relatedFindings = findings.filter(
     (finding) => finding.affected_session === session.session_id,
   )
@@ -359,7 +359,7 @@ function SessionDrawer({ session, findings, onClose }) {
             />
             <DetailRow
               label="Anomaly score"
-              value={(session.anomaly_score ?? 0).toFixed(2)}
+              value={Number.isFinite(session.anomaly_score) ? session.anomaly_score.toFixed(2) : 'Not available'}
             />
           </DrawerSection>
 
@@ -382,7 +382,7 @@ function SessionDrawer({ session, findings, onClose }) {
                 <DetailRow
                   label="Forward secrecy"
                   value={
-                    session.tls.forward_secrecy
+                    typeof session.tls.forward_secrecy !== 'boolean' ? 'Not available' : session.tls.forward_secrecy
                       ? 'Supported'
                       : 'Not supported'
                   }
@@ -396,6 +396,7 @@ function SessionDrawer({ session, findings, onClose }) {
           <DrawerSection title="Certificate">
             {session.certificate ? (
               <>
+                {session.certificate.parse_error && <DrawerEmpty text="Certificate observed but could not be fully parsed." />}
                 <DetailRow
                   label="Subject"
                   value={session.certificate.subject}
@@ -414,7 +415,7 @@ function SessionDrawer({ session, findings, onClose }) {
                 />
                 <DetailRow
                   label="Public key"
-                  value={`${session.certificate.key_algorithm} ${session.certificate.key_size}`}
+                  value={[session.certificate.key_algorithm, session.certificate.key_size].filter((value) => value != null).join(' ') || 'Not available'}
                 />
                 <DetailRow
                   label="Signature"

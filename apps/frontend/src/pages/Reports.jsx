@@ -1,3 +1,6 @@
+import { useEffect, useRef, useState } from 'react'
+import { getReport } from '../services/api'
+
 import {
   Activity,
   AlertTriangle,
@@ -15,6 +18,43 @@ const EMPTY_FINDINGS = []
 const EMPTY_ANOMALIES = []
 
 function Reports({ analysis }) {
+  const [downloading, setDownloading] = useState(null)
+  const [notice, setNotice] = useState('')
+  const [error, setError] = useState('')
+  const activeDownload = useRef(null)
+
+  useEffect(() => () => activeDownload.current?.abort(), [])
+
+  async function download(format) {
+    if (activeDownload.current) return
+    const controller = new AbortController()
+    activeDownload.current = controller
+    setDownloading(format)
+    setNotice('')
+    setError('')
+    try {
+      const { blob, filename } = await getReport(analysis.analysis_id, format, controller.signal)
+      if (controller.signal.aborted) return
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = filename
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      // Give the browser time to consume the URL before releasing it.
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      setNotice(`${format.toUpperCase()} report download started.`)
+    } catch (err) {
+      if (!controller.signal.aborted) setError(err.message)
+    } finally {
+      if (!controller.signal.aborted) {
+        activeDownload.current = null
+        setDownloading(null)
+      }
+    }
+  }
+
   if (!analysis) {
     return <NoAnalysis />
   }
@@ -34,83 +74,51 @@ function Reports({ analysis }) {
     numberValue(risk.critical) +
     numberValue(risk.high)
 
-  function downloadJson() {
-    const report = {
-      generated_at: new Date().toISOString(),
-      report_type: 'SecureMailScope analysis export',
-      source: 'current analysis response',
-      analysis,
-    }
-
-    const blob = new Blob(
-      [JSON.stringify(report, null, 2)],
-      {
-        type: 'application/json',
-      },
-    )
-
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-
-    anchor.href = url
-    anchor.download = `securemailscope-${
-      analysis.analysis_id ?? 'analysis'
-    }.json`
-
-    document.body.appendChild(anchor)
-    anchor.click()
-    anchor.remove()
-
-    URL.revokeObjectURL(url)
-  }
-
   return (
     <div className="reports-page">
       <section className="report-export-grid">
         <ExportCard
           icon={Braces}
           title="JSON Export"
-          description="Export the exact current analysis response with report metadata."
+          description="Download the stored analysis directly from the backend."
           status="Available"
           statusTone="success"
           actionLabel="Download JSON"
-          onAction={downloadJson}
+          onAction={() => download('json')}
+          disabled={Boolean(downloading)}
+          busy={downloading === 'json'}
         />
 
         <ExportCard
           icon={FileCode2}
           title="HTML Report"
           description="Portable HTML security assessment for browser-based review."
-          status="Backend pending"
-          statusTone="pending"
-          disabled
+          status="Available"
+          statusTone="success"
+          actionLabel="Download HTML"
+          onAction={() => download('html')}
+          disabled={Boolean(downloading)}
+          busy={downloading === 'html'}
         />
 
         <ExportCard
           icon={FileText}
           title="PDF Report"
           description="Presentation-ready security assessment for offline sharing."
-          status="Backend pending"
-          statusTone="pending"
-          disabled
+          status="Available"
+          statusTone="success"
+          actionLabel="Download PDF"
+          onAction={() => download('pdf')}
+          disabled={Boolean(downloading)}
+          busy={downloading === 'pdf'}
         />
       </section>
 
-      <section className="report-status-banner">
-        <div className="report-status-icon">
-          <AlertTriangle size={17} />
+      {(notice || error || downloading) && (
+        <div className="report-status-banner" role={error ? 'alert' : 'status'}>
+          <p>{error || notice || `Preparing ${downloading.toUpperCase()} report…`}</p>
         </div>
-
-        <div>
-          <strong>Report API integration pending</strong>
-
-          <p>
-            JSON export is generated locally from the current
-            analysis response. HTML and PDF controls remain disabled
-            until the report API is available.
-          </p>
-        </div>
-      </section>
+      )}
 
       <section className="panel report-preview">
         <div className="report-preview-header">
@@ -140,7 +148,7 @@ function Reports({ analysis }) {
             <span>Security Score</span>
 
             <strong>
-              {summary.security_score ?? '—'}
+              {summary.security_score ?? 'Not assessed'}
             </strong>
 
             <small>
@@ -152,7 +160,7 @@ function Reports({ analysis }) {
             <ReportStat
               icon={Activity}
               label="Captured Sessions"
-              value={summary.sessions ?? 0}
+              value={summary.sessions ?? '—'}
             />
 
             <ReportStat
@@ -196,22 +204,22 @@ function Reports({ analysis }) {
           <div className="report-data-grid">
             <ReportData
               label="SMTP"
-              value={summary.smtp ?? 0}
+              value={summary.smtp ?? '—'}
             />
 
             <ReportData
               label="IMAP"
-              value={summary.imap ?? 0}
+              value={summary.imap ?? '—'}
             />
 
             <ReportData
               label="POP3"
-              value={summary.pop3 ?? 0}
+              value={summary.pop3 ?? '—'}
             />
 
             <ReportData
               label="Total Sessions"
-              value={summary.sessions ?? 0}
+              value={summary.sessions ?? '—'}
             />
           </div>
         </div>
@@ -372,6 +380,8 @@ function Reports({ analysis }) {
             count={`${anomalies.length} observations`}
           />
 
+          <p>Detection method: {analysis.anomaly_method ?? 'Not available'}</p>
+
           {anomalies.length > 0 ? (
             <div className="report-anomaly-list">
               {anomalies.map((anomaly, index) => (
@@ -404,7 +414,7 @@ function Reports({ analysis }) {
             </div>
           ) : (
             <ReportEmptyState
-              message="No anomaly observations were returned by the current analysis."
+              message={!analysis.anomaly_method || analysis.anomaly_method === 'none' ? 'Anomaly analysis unavailable.' : 'No anomalies returned by the current analysis.'}
             />
           )}
         </div>
@@ -433,6 +443,7 @@ function ExportCard({
   actionLabel,
   onAction,
   disabled = false,
+  busy = false,
 }) {
   return (
     <article
@@ -465,17 +476,8 @@ function ExportCard({
         disabled={disabled}
         onClick={onAction}
       >
-        {disabled ? (
-          <>
-            <LockKeyhole size={14} />
-            Unavailable
-          </>
-        ) : (
-          <>
-            <Download size={14} />
-            {actionLabel}
-          </>
-        )}
+        <Download size={14} />
+        {busy ? 'Preparing…' : actionLabel}
       </button>
     </article>
   )

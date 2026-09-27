@@ -8,7 +8,8 @@ function getScoreLabel(score) {
 }
 
 function SecurityScore({ score }) {
-  const normalizedScore = Math.max(0, Math.min(100, score ?? 0))
+  const assessed = Number.isFinite(score)
+  const normalizedScore = assessed ? Math.max(0, Math.min(100, score)) : 0
 
   return (
     <article className="panel security-score-panel">
@@ -27,16 +28,15 @@ function SecurityScore({ score }) {
           style={{ '--score': `${normalizedScore * 3.6}deg` }}
         >
           <div className="score-ring-inner">
-            <strong>{normalizedScore}</strong>
-            <span>/ 100</span>
+            <strong>{assessed ? normalizedScore : '—'}</strong>
+            {assessed && <span>/ 100</span>}
           </div>
         </div>
 
         <div className="score-summary">
-          <strong>{getScoreLabel(normalizedScore)}</strong>
+          <strong>{assessed ? getScoreLabel(normalizedScore) : 'Not assessed'}</strong>
           <p>
-            Composite assessment based on transport security,
-            certificates and detected findings.
+            {assessed ? 'Composite assessment based on transport security, certificates and detected findings.' : 'No security score was returned for this capture.'}
           </p>
         </div>
       </div>

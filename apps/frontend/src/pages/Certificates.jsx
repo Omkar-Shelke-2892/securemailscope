@@ -97,7 +97,7 @@ function Certificates({ analysis }) {
         <CertificateMetric
           label="Invalid"
           value={certificates.invalid}
-          helper="Trust or validation failures"
+          helper="Backend invalid observations"
           icon={ShieldX}
           tone={certificates.invalid > 0 ? 'danger' : 'success'}
         />
@@ -178,7 +178,7 @@ function Certificates({ analysis }) {
           <div className="certificate-posture-score">
             <div
               className={`certificate-posture-icon ${
-                issueCount > 0 ? 'warning' : 'healthy'
+                totalCertificates === 0 ? '' : issueCount > 0 ? 'warning' : 'healthy'
               }`}
             >
               {issueCount > 0 ? (
@@ -190,13 +190,13 @@ function Certificates({ analysis }) {
 
             <div>
               <strong>
-                {issueCount > 0
+                {totalCertificates === 0 ? 'Not assessed' : issueCount > 0
                   ? 'Certificate issues detected'
-                  : 'Healthy certificate posture'}
+                  : 'No expiry or parse issues reported'}
               </strong>
 
               <p>
-                {issueCount > 0
+                {totalCertificates === 0 ? 'No certificates were observed in this capture.' : issueCount > 0
                   ? `${issueCount} aggregate observations are expired or invalid.`
                   : 'No expired or invalid certificates were reported.'}
               </p>
@@ -272,17 +272,21 @@ function Certificates({ analysis }) {
                     <td>
                       <div className="certificate-subject">
                         <Fingerprint size={13} />
-                        <strong>{certificate.subject}</strong>
+                        <strong>{certificate.subject ?? 'Not available'}</strong>
+                        {certificate.parse_error && <span className="not-available">Observed; could not fully parse</span>}
                       </div>
                     </td>
 
-                    <td>{certificate.issuer}</td>
+                    <td>{certificate.issuer ?? '—'}</td>
 
                     <td>
                       <div className="certificate-validity">
-                        <span>{certificate.valid_from}</span>
+                        <span>{certificate.valid_from ?? '—'}</span>
                         <small>to</small>
-                        <span>{certificate.valid_to}</span>
+                        <span>{certificate.valid_to ?? '—'}</span>
+                        {certificate.is_expired != null && <small>{certificate.is_expired ? 'Expired' : 'Not expired'}</small>}
+                        {certificate.days_until_expiry != null && <small>{certificate.days_until_expiry} days until expiry</small>}
+                        {certificate.is_self_signed != null && <small>{certificate.is_self_signed ? 'Self-signed' : 'Not self-signed'}</small>}
                       </div>
                     </td>
 
@@ -290,15 +294,15 @@ function Certificates({ analysis }) {
                       <div className="certificate-key">
                         <KeyRound size={12} />
                         <span>
-                          {certificate.key_algorithm}{' '}
-                          {certificate.key_size}
+                          {certificate.key_algorithm ?? '—'}{' '}
+                          {certificate.key_size ?? '—'}
                         </span>
                       </div>
                     </td>
 
                     <td>
                       <span className="certificate-signature">
-                        {certificate.signature_algorithm}
+                        {certificate.signature_algorithm ?? '—'}
                       </span>
                     </td>
 
