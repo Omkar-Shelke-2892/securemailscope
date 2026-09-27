@@ -1,122 +1,358 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useEffect, useRef, useState } from 'react'
+import { ShieldAlert, UploadCloud, X } from 'lucide-react'
+
+import AnalysisProgress from './components/analysis/AnalysisProgress'
+
+import Sidebar from './components/layout/Sidebar'
+import Topbar from './components/layout/Topbar'
+
+import Overview from './pages/Overview'
+import Sessions from './pages/Sessions'
+import Tls from './pages/Tls'
+import Certificates from './pages/Certificates'
+import Findings from './pages/Findings'
+import Anomalies from './pages/Anomalies'
+import Reports from './pages/Reports'
+
+import { analyzePcap } from './services/api'
+
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [activePage, setActivePage] = useState('overview')
+  const [analysis, setAnalysis] = useState(null)
+
+  const [uploadOpen, setUploadOpen] = useState(true)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+
+  const [selectedFile, setSelectedFile] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  const [complete, setComplete] = useState(false)
+  const requestPending = useRef(false)
+  const mounted = useRef(false)
+  const completionTimer = useRef(null)
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      clearTimeout(completionTimer.current)
+    }
+  }, [])
+
+  async function handleAnalyze() {
+    if (!selectedFile || requestPending.current) return
+
+    requestPending.current = true
+    setComplete(false)
+
+    setLoading(true)
+    setError('')
+
+    try {
+      const result = await analyzePcap(selectedFile)
+
+      if (!mounted.current) return
+      setComplete(true)
+      completionTimer.current = setTimeout(() => {
+        setAnalysis(result)
+        setUploadOpen(false)
+        setActivePage('overview')
+        setLoading(false)
+        setComplete(false)
+        requestPending.current = false
+      }, 550)
+    } catch (err) {
+      if (!mounted.current) return
+      requestPending.current = false
+      setLoading(false)
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to analyze the selected capture.',
+      )
+    }
+  }
+
+  function handleNavigate(page) {
+    setActivePage(page)
+    setSidebarOpen(false)
+  }
+
+  function handleFileChange(file) {
+    if (requestPending.current) return
+    setSelectedFile(file)
+    setError('')
+  }
+
+  function handleCloseUpload() {
+    if (analysis && !requestPending.current) {
+      setUploadOpen(false)
+    }
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
+    <div className="app-shell">
+      <div
+        inert={uploadOpen}
+        className={`sidebar-container ${
+          sidebarOpen ? 'mobile-open' : ''
+        }`}
+      >
+        <Sidebar
+          activePage={activePage}
+          onNavigate={handleNavigate}
+        />
+      </div>
+
+      {sidebarOpen && (
         <button
           type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+          className="mobile-overlay"
+          aria-label="Close navigation"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
 
-      <div className="ticks"></div>
+      <div className="workspace" inert={uploadOpen}>
+        <Topbar
+          activePage={activePage}
+          analysis={analysis}
+          onUpload={() => setUploadOpen(true)}
+          onToggleSidebar={() =>
+            setSidebarOpen((current) => !current)
+          }
+        />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+        <main className="workspace-content">
+          {activePage === 'overview' && (
+            <Overview analysis={analysis} />
+          )}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+          {activePage === 'sessions' && (
+            <Sessions analysis={analysis} />
+          )}
+
+          {activePage === 'tls' && (
+            <Tls analysis={analysis} />
+          )}
+
+          {activePage === 'certificates' && (
+            <Certificates analysis={analysis} />
+          )}
+
+          {activePage === 'findings' && (
+            <Findings analysis={analysis} />
+          )}
+
+          {activePage === 'anomalies' && (
+            <Anomalies analysis={analysis} />
+          )}
+
+          {activePage === 'reports' && (
+            <Reports analysis={analysis} />
+          )}
+        </main>
+      </div>
+
+      {uploadOpen && (
+        <UploadDialog
+          file={selectedFile}
+          loading={loading}
+          complete={complete}
+          error={error}
+          canClose={Boolean(analysis)}
+          onClose={handleCloseUpload}
+          onFileChange={handleFileChange}
+          onAnalyze={handleAnalyze}
+        />
+      )}
+    </div>
   )
+}
+
+function UploadDialog({
+  file,
+  loading,
+  complete,
+  error,
+  canClose,
+  onClose,
+  onFileChange,
+  onAnalyze,
+}) {
+  const dialogRef = useRef(null)
+
+  useEffect(() => {
+    const previousFocus = document.activeElement
+    dialogRef.current?.focus()
+    return () => previousFocus?.focus()
+  }, [])
+
+  useEffect(() => {
+    dialogRef.current?.focus()
+  }, [loading])
+
+  function handleKeyDown(event) {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      onClose()
+    }
+    if (event.key !== 'Tab') return
+    const targets = [...dialogRef.current.querySelectorAll(
+      'button:not(:disabled), input:not(:disabled)',
+    )]
+    const first = targets[0]
+    const last = targets[targets.length - 1]
+    if (!first) {
+      event.preventDefault()
+    } else if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && (document.activeElement === last || document.activeElement === dialogRef.current)) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
+
+  return (
+    <div className="modal-backdrop">
+      <section
+        className={`upload-dialog${loading ? ' upload-dialog-processing' : ''}`}
+        ref={dialogRef}
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="upload-title"
+      >
+        {canClose && !loading && (
+          <button
+            type="button"
+            className="dialog-close"
+            onClick={onClose}
+            aria-label="Close analysis dialog"
+          >
+            <X size={18} />
+          </button>
+        )}
+
+        {loading ? (
+          <AnalysisProgress
+            filename={file.name}
+            fileSize={formatFileSize(file.size)}
+            complete={complete}
+          />
+        ) : (
+          <>
+            <div className="upload-icon">
+              <UploadCloud size={28} />
+            </div>
+
+            <span className="eyebrow">
+              New assessment
+            </span>
+
+            <h2 id="upload-title">
+              Analyze packet capture
+            </h2>
+
+            <p className="upload-description">
+              Upload an authorized email traffic capture to assess
+              transport encryption, certificates and cryptographic risk.
+            </p>
+
+            <label className="file-drop-zone">
+              <input
+                type="file"
+                accept=".pcap,.pcapng"
+                disabled={loading}
+                onChange={(event) =>
+                  onFileChange(
+                    event.target.files?.[0] ?? null,
+                  )
+                }
+              />
+
+              <UploadCloud size={23} />
+
+              {file ? (
+                <>
+                  <strong>{file.name}</strong>
+
+                  <span>
+                    {formatFileSize(file.size)} · Ready to analyze
+                  </span>
+                </>
+              ) : (
+                <>
+                  <strong>Choose a PCAP capture</strong>
+
+                  <span>
+                    .pcap and .pcapng supported
+                  </span>
+                </>
+              )}
+            </label>
+
+            {error && (
+              <div
+                className="upload-error"
+                role="alert"
+              >
+                <ShieldAlert size={16} />
+
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div className="dialog-actions">
+              {canClose && (
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={onClose}
+                  disabled={loading}
+                >
+                  Cancel
+                </button>
+              )}
+
+              <button
+                type="button"
+                className="primary-button analyze-button"
+                disabled={!file || loading}
+                onClick={onAnalyze}
+              >
+                <ShieldAlert size={16} />
+                {error ? 'Retry Analysis' : 'Start Analysis'}
+              </button>
+            </div>
+
+          </>
+        )}
+
+        <p className="demo-disclaimer">
+          Development build: analysis results currently include mock
+          engine data.
+        </p>
+      </section>
+    </div>
+  )
+}
+
+function formatFileSize(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) {
+    return '0 KB'
+  }
+
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`
+  }
+
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
 export default App

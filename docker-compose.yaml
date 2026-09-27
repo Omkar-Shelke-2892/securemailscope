@@ -13,7 +13,7 @@ services:
   frontend:
     build: ./apps/frontend
     ports:
-      - "3000:3000"
+      - "3001:3000"
     volumes:
       - ./apps/frontend:/app
       - /app/node_modules
