@@ -1,7 +1,20 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI()
+from app.api import analysis
+
+app = FastAPI(title="SecureMailScope API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # fine for a hackathon prototype; tighten if you have time
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(analysis.router, prefix="/api")
+
 
 @app.get("/health")
-def health():
+async def health():
     return {"status": "ok"}
