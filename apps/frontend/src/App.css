@@ -360,12 +360,14 @@
 .metric-card {
   min-height: 124px;
   padding: 16px;
+  position: relative
 }
 
 .metric-card-header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 10px;
   color: var(--text-muted);
   font-size: 10px;
   font-weight: 600;
@@ -375,9 +377,11 @@
 
 .metric-icon {
   display: grid;
+  flex: 0 0 29px;
   width: 29px;
   height: 29px;
   place-items: center;
+
   color: #8294a7;
   background: #111a24;
   border: 1px solid var(--border-soft);
@@ -396,9 +400,15 @@
   color: var(--green);
 }
 
+.metric-card-header > span {
+  min-width: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 .metric-value {
   display: block;
-  margin-top: 13px;
+  margin-top: 10px;
   color: #edf3f9;
   font-size: 25px;
   font-weight: 650;
@@ -722,13 +732,13 @@
   padding-bottom: 7px;
 }
 
-.finding-list {
+.overview-finding-list {
   margin-top: 12px;
 }
 
-.finding-row {
+.overview-finding-row {
   display: grid;
-  grid-template-columns: 66px minmax(170px, 0.75fr) minmax(220px, 1.25fr);
+  grid-template-columns: 100px minmax(170px, 0.75fr) minmax(220px, 1.25fr);
   align-items: center;
   gap: 14px;
   min-height: 56px;
@@ -737,6 +747,7 @@
 
 .severity-badge {
   justify-self: start;
+  white-space: nowrap;
   padding: 3px 6px;
   border-radius: 4px;
   font-size: 8px;
@@ -764,13 +775,13 @@
   background: rgba(69, 196, 139, 0.1);
 }
 
-.finding-main {
+.overview-finding-main {
   display: flex;
   min-width: 0;
   flex-direction: column;
 }
 
-.finding-main strong {
+.overview-finding-main strong {
   overflow: hidden;
   color: #cdd8e3;
   font-size: 10px;
@@ -779,13 +790,13 @@
   white-space: nowrap;
 }
 
-.finding-main span {
+.overview-finding-main span {
   margin-top: 3px;
   color: var(--text-muted);
   font-size: 8px;
 }
 
-.finding-row p {
+.overview-finding-row p {
   color: #7e8e9e;
   font-size: 9px;
   line-height: 1.45;
@@ -1068,12 +1079,12 @@
     width: 100%;
   }
 
-  .finding-row {
+  .overview-finding-row {
     grid-template-columns: 65px 1fr;
     padding: 10px 0;
   }
 
-  .finding-row p {
+  .overview-finding-row p {
     grid-column: 1 / -1;
   }
 
@@ -2529,7 +2540,13 @@
   }
 
   .finding-row {
-    grid-template-columns: 3px minmax(0, 1fr) 20px;
+    grid-template-columns: 70px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .finding-row p {
+    grid-column: 2;
+    margin: 0;
   }
 
   .finding-session-link {

@@ -286,7 +286,7 @@ function Overview({ analysis }) {
           </span>
         </div>
 
-        <div className="finding-list">
+        <div className="overview-finding-list">
           {findings.length === 0 ? (
             <div className="clean-state">
               <CheckCircle2 size={18} />
@@ -294,14 +294,14 @@ function Overview({ analysis }) {
             </div>
           ) : (
             findings.slice(0, 4).map((finding) => (
-              <div className="finding-row" key={finding.id}>
+              <div className="overview-finding-row" key={finding.id}>
                 <span
                   className={`severity-badge severity-${finding.severity.toLowerCase()}`}
                 >
                   {finding.severity}
                 </span>
 
-                <div className="finding-main">
+                <div className="overview-finding-main">
                   <strong>{finding.title}</strong>
                   <span>
                     Session #{finding.affected_session} · {finding.id}

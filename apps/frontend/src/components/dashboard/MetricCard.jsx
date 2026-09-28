@@ -8,13 +8,13 @@ function MetricCard({
   return (
     <article className={`metric-card tone-${tone}`}>
       <div className="metric-card-header">
-        <span>{label}</span>
-
         {Icon && (
-          <div className="metric-icon">
+          <div className="metric-icon" aria-hidden="true">
             <Icon size={18} strokeWidth={1.8} />
           </div>
         )}
+
+        <span>{label}</span>
       </div>
 
       <strong className="metric-value">{value}</strong>
