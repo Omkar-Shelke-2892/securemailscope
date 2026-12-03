@@ -8,7 +8,8 @@ app = FastAPI(title="SecureMailScope API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # fine for a hackathon prototype; tighten if you have time
+    allow_origins=["https://securemailscope-1-thyx.onrender.com",
+                   "http://localhost:3001"],  # fine for a hackathon prototype; tighten if you have time
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["Content-Disposition"],
